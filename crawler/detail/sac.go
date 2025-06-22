@@ -16,7 +16,7 @@ func NewSacScraper() *SacScraper {
 	return &SacScraper{}
 }
 
-func (c *SacScraper) Scrape(url string, title string, showNumber string) (bytes.Buffer, error) {
+func (c *SacScraper) Scrape(url string, title string, showNumber string) (bool, error) {
 	ctx, cancel := chromedp.NewContext(context.Background())
 	defer cancel()
 
@@ -33,29 +33,13 @@ func (c *SacScraper) Scrape(url string, title string, showNumber string) (bytes.
 		chromedp.Text(".cwa-tab-list > .ctl-sub.on", &programText, chromedp.ByQuery),
 	)
 	if err != nil {
-		return bytes.Buffer{}, err
+		return false, err
 	}
 	if strings.TrimSpace(programText) == "" {
-		return bytes.Buffer{}, nil
+		return false, nil
 	}
 
-	var imageBuf []byte
-	err = chromedp.Run(
-		ctx,
-		chromedp.Screenshot(".cwa-tab-list > .ctl-sub.on", &imageBuf, chromedp.ByQuery),
-	)
-	if err != nil {
-		return bytes.Buffer{}, err
-	}
-
-	fmt.Printf("ShowDetail crawl done : %s\n", title)
-
-	webpBuffer, err := c.writeToBuffer(imageBuf, showNumber)
-	if err != nil {
-		return bytes.Buffer{}, err
-	}
-
-	return webpBuffer, nil
+	return true, nil
 }
 
 func (c *SacScraper) writeToBuffer(imageBuf []byte, showNumber string) (bytes.Buffer, error) {

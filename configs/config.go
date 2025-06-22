@@ -48,7 +48,7 @@ func (loader *Loader) loadConfig(env string) error {
 	}
 
 	customConfig := map[string]interface{}{
-		"duration_in_days": 3,
+		"duration_in_days": 2,
 		"threshold": 5,
 	}
 	

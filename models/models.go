@@ -1,7 +1,6 @@
 package models
 
 import (
-	"bytes"
 	"time"
 )
 
@@ -16,14 +15,9 @@ type ArtCenterDailySchedule struct {
 	Shows []ArtCenterShowInfo
 }
 
-type DetailShowInfo struct {
-	ArtCenterShowInfo
-	ImageBuffer bytes.Buffer
-}
-
 type DailyShowInfo struct {
 	Date time.Time
-	Shows []DetailShowInfo
+	Shows []ArtCenterShowInfo
 }
 
 type MonthDates struct {

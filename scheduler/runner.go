@@ -68,14 +68,18 @@ func (r *Runner) Run(slackChan chan<- models.DailyShowInfo) {
 				return
 			}
 
-      detailShowList := make([]models.DetailShowInfo, len(filteredShows))
-      for i, artCenterShow := range filteredShows {
-        webpBuffer, crawlErr := r.scraper.Scrape(artCenterShow.Url, artCenterShow.Title, artCenterShow.ShowNumber)
+      detailShowList := make([]models.ArtCenterShowInfo, 0, len(filteredShows))
+      for _, artCenterShow := range filteredShows {
+  			isRegistered, crawlErr := r.scraper.Scrape(artCenterShow.Url, artCenterShow.Title, artCenterShow.ShowNumber)
         if crawlErr != nil {
           log.Println("Scrape Error", crawlErr)
 					continue
         }
-        detailShowList[i] = models.DetailShowInfo{ArtCenterShowInfo: artCenterShow, ImageBuffer: webpBuffer}
+				if !isRegistered {
+					continue
+				}
+
+        detailShowList = append(detailShowList, artCenterShow)
       }
 
 			slackChan <- models.DailyShowInfo{Date: dailySchedule.Date, Shows: detailShowList}

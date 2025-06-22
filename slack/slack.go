@@ -1,7 +1,6 @@
 package slack
 
 import (
-	"bytes"
 	"context"
 	"fmt"
 	"go-art-crawler/configs"
@@ -25,76 +24,47 @@ func NewSlackClient(config *configs.Config, crawlTracker *crawltracker.CrawlTrac
 	return &SlackClient{config: config, client: client, crawlTracker: crawlTracker}
 }
 
-func (slackClient *SlackClient) Consume(ch <-chan models.DailyShowInfo) error {
+func (slackClient *SlackClient) Consume(ch <-chan models.DailyShowInfo, threadTs string) error {
 	for show := range ch {
 		if len(show.Shows) == 0 {
 			continue
 		}
 
-		slackClient.sendMessage(show)
+		slackClient.sendDailyInfoToThread(show, threadTs)
 	}
 	
 	return nil
 }
 
-func (slackClient *SlackClient) sendMessage(dailyshowInfo models.DailyShowInfo) error {
-	date := dailyshowInfo.Date
+func (slackClient *SlackClient) sendDailyInfoToThread(dailyShowInfo models.DailyShowInfo, threadTs string) error {
+	date := dailyShowInfo.Date
 	targetMonth := int(date.Month())
 	targetDay := int(date.Day())
-	title := fmt.Sprintf("%d월 %d일 공연 정보", targetMonth, targetDay)
-	_, ts, err := slackClient.client.PostMessage(slackClient.config.ChannelId, slack.MsgOptionText(title, false))
-	if err != nil {
-		return err
-	}
+	var dailyThread strings.Builder
+	title := fmt.Sprintf("• %02d월 %02d일 공연 정보", targetMonth, targetDay)
+	dailyThread.WriteString(title)
 
 	parentCtx, parentCancel := context.WithCancel(context.Background())
 	defer parentCancel()
 
-	if len(dailyshowInfo.Shows) == 0 {
-		showComment := "> 예정 공연이 없습니다."
-		_, _, err = slackClient.client.PostMessage(
-			slackClient.config.ChannelId,
-			slack.MsgOptionText(showComment, false),
-			slack.MsgOptionTS(ts),
-			slack.MsgOptionDisableLinkUnfurl(),
-		)
-		if err != nil {
-			return err
-		}
-		return nil
+	for _, detailShowInfo := range dailyShowInfo.Shows {
+		showInfo := fmt.Sprintf("\n    ○ <%s|%s>", detailShowInfo.Url, slackClient.sanitizeTitle(detailShowInfo.Title))
+		dailyThread.WriteString(showInfo)
 	}
 
-	for _, detailShowInfo := range dailyshowInfo.Shows {
-		comment := fmt.Sprintf("• <%s|%s>", detailShowInfo.Url, slackClient.sanitizeTitle(detailShowInfo.Title))
-		
-		if detailShowInfo.ImageBuffer.Len() == 0 {
-			extraComment := "> 프로그램 소개 내용이 아직 없습니다."
-			_, _, err := slackClient.client.PostMessage(
-        slackClient.config.ChannelId,
-        slack.MsgOptionText(comment + "\n" + extraComment, false),
-        slack.MsgOptionTS(ts),
-				slack.MsgOptionDisableLinkUnfurl(),
-    	)
-			if err != nil {
-				return err
-			}
-			continue
-		}
-		
-		params := slack.UploadFileV2Parameters{
-			Channel: slackClient.config.ChannelId,
-			Filename: fmt.Sprintf("%s.png", detailShowInfo.ShowNumber),
-			FileSize: len(detailShowInfo.ImageBuffer.Bytes()),
-			Reader: bytes.NewReader(detailShowInfo.ImageBuffer.Bytes()),
-			ThreadTimestamp: ts,
-			InitialComment: comment,
-		}
-		_, err := slackClient.client.UploadFileV2(params)
-		if err != nil {
-			fmt.Printf("UPLOAD V2: %+v\n", err)
-			return err
-		}
-		fmt.Printf("파일 업로드 완료 %s\n", params.Filename)
+	_, _, err := slackClient.client.PostMessage(
+		slackClient.config.ChannelId,
+		slack.MsgOptionText(dailyThread.String(), false),
+		slack.MsgOptionTS(threadTs),
+		slack.MsgOptionDisableLinkUnfurl(),
+	)
+	if err != nil {
+		return err
+	}
+
+	err = slackClient.mark(parentCtx, dailyShowInfo)
+	if err != nil {
+		return err
 	}
 
 	return nil
@@ -107,16 +77,40 @@ func (slackClient *SlackClient) sanitizeTitle(title string) string {
 	return title
 }
 
-func (slackClient *SlackClient) mark(parentCtx context.Context, targetDate time.Time, showInfo models.DetailShowInfo) {
+func (slackClient *SlackClient) mark(parentCtx context.Context, dailyshowInfo models.DailyShowInfo) error {
 	now := time.Now()
-	diff := targetDate.Sub(now)
+	diff := dailyshowInfo.Date.Sub(now)
 	ttl := time.Hour * 24
 	if diff > 0 {
 		ttl += diff
 	}
 
+	showNumberList := make([]string, len(dailyshowInfo.Shows))
+	for i, detailShowInfo := range dailyshowInfo.Shows {
+		showNumberList[i] = detailShowInfo.ShowNumber
+	}
+
 	ctx, cancel := context.WithTimeout(parentCtx, 10 * time.Second)
 	defer cancel()
 
-	slackClient.crawlTracker.MarkAsCrawled(ctx, showInfo.ShowNumber, ttl)
+	err := slackClient.crawlTracker.MarkAsCrawled(ctx, showNumberList, ttl)
+	if err != nil {
+		return err
+	}
+
+	return nil
+}
+
+func (slackClient *SlackClient) SendJobMessage() (string, error) {
+	nowUtc := time.Now().UTC().Add(9 * time.Hour)
+	nowMonth := int(nowUtc.Month())
+	nowDay := nowUtc.Day()
+	nowHour := nowUtc.Hour()
+	title := fmt.Sprintf("%d월 %d일 %d시 run Task", nowMonth, nowDay, nowHour)
+	_, ts, err := slackClient.client.PostMessage(slackClient.config.ChannelId, slack.MsgOptionText(title, false))
+	if err != nil {
+		return "", err
+	}
+
+	return ts, nil
 }

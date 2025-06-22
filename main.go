@@ -44,10 +44,16 @@ func main() {
   })
 	crawlTracker := crawltracker.NewCrawlTracker(redisClient)
 	slackClient := slack.NewSlackClient(loader.Config, crawlTracker)
+
+	ts, err  := slackClient.SendJobMessage()
+	if err != nil {
+		log.Fatal(err)
+	}
+
 	slackChan := make(chan models.DailyShowInfo)
   go func () {
 		defer slackWg.Done()
-		slackClient.Consume(slackChan)
+		slackClient.Consume(slackChan, ts)
 	}()
 
   sacCrawler := crawlerlist.NewSacCrawler()
@@ -59,4 +65,6 @@ func main() {
   redisClient.Close()
 }
 
-// TODO : 슬랙 처리 형태 바꾸기(날짜별로 메세지 보냈던 것을 스레드로 달리게끔)
+// TODO : 타임존 맞춰야함
+// TODO : 레디스 키에 날짜 넣기
+// TODO : 크롤할때 태그 같이 해서 보여주기
