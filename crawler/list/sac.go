@@ -115,11 +115,10 @@ func (c *SacCrawler) CrawlByMonth(monthDates []models.MonthDates) ([]models.ArtC
 
     var content string
     err = chromedp.Run(ctx,
-      chromedp.WaitVisible("#cal_tab1.schedule-table.schedule-pc", chromedp.ByQuery),
-      chromedp.OuterHTML("#cal_tab1.schedule-table.schedule-pc", &content, chromedp.ByQuery),
+      chromedp.OuterHTML("#cal_tab1", &content, chromedp.ByQuery),
     )
     if err != nil {
-      //
+      fmt.Println("####", err) // TODO
     }
 
     dates := monthDate.Dates
@@ -135,7 +134,6 @@ func (c *SacCrawler) CrawlByMonth(monthDates []models.MonthDates) ([]models.ArtC
 
 			targetDate, isContainDate := c.getTargetDate(dates, tdDayInt)
 			if !isContainDate {
-				fmt.Printf("Not in dates, Day: %d\n", tdDayInt)
         return
 			}
 
@@ -159,7 +157,6 @@ func (c *SacCrawler) CrawlByMonth(monthDates []models.MonthDates) ([]models.ArtC
         showNumber := matches[1]
         showUrl := fmt.Sprintf("https://www.sac.or.kr/site/main/show/show_view?SN=%s", showNumber)
         artCenterShow := models.ArtCenterShowInfo{Url: showUrl, Title: showTitle, ShowNumber: showNumber}
-        fmt.Printf("YY %v\n", artCenterShow)
 
         artCenterShowList = append(artCenterShowList, artCenterShow)
         return true

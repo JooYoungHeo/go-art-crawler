@@ -8,6 +8,7 @@ type ArtCenterShowInfo struct {
 	Url string
 	Title string
 	ShowNumber string
+	Tag string
 }
 
 type ArtCenterDailySchedule struct {

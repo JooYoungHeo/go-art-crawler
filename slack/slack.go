@@ -49,7 +49,9 @@ func (slackClient *SlackClient) sendDailyInfoToThread(dailyShowInfo models.Daily
 
 	for _, detailShowInfo := range dailyShowInfo.Shows {
 		showInfo := fmt.Sprintf("\n    ○ <%s|%s>", detailShowInfo.Url, slackClient.sanitizeTitle(detailShowInfo.Title))
+		tagInfo := fmt.Sprintf("\n       ▹ %s", detailShowInfo.Tag)
 		dailyThread.WriteString(showInfo)
+		dailyThread.WriteString(tagInfo)
 	}
 
 	_, _, err := slackClient.client.PostMessage(

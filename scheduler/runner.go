@@ -70,7 +70,7 @@ func (r *Runner) Run(slackChan chan<- models.DailyShowInfo) {
 
       detailShowList := make([]models.ArtCenterShowInfo, 0, len(filteredShows))
       for _, artCenterShow := range filteredShows {
-  			isRegistered, crawlErr := r.scraper.Scrape(artCenterShow.Url, artCenterShow.Title, artCenterShow.ShowNumber)
+  			isRegistered, programTag, crawlErr := r.scraper.Scrape(artCenterShow.Url, artCenterShow.Title, artCenterShow.ShowNumber)
         if crawlErr != nil {
           log.Println("Scrape Error", crawlErr)
 					continue
@@ -79,6 +79,7 @@ func (r *Runner) Run(slackChan chan<- models.DailyShowInfo) {
 					continue
 				}
 
+				artCenterShow.Tag = programTag
         detailShowList = append(detailShowList, artCenterShow)
       }
 
