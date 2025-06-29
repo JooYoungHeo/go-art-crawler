@@ -53,7 +53,7 @@ func (r *Runner) Run(slackChan chan<- models.DailyShowInfo) {
         ctx, cancel := context.WithTimeout(parentCtx, 10 * time.Second)
         defer cancel()
 
-				isAlreadyCrawled, err := r.crawlTracker.IsAlreadyCrawled(ctx, show.ShowNumber)
+				isAlreadyCrawled, err := r.crawlTracker.IsAlreadyCrawled(ctx, dailySchedule.Date, show.ShowNumber)
 				if err != nil {
 					log.Println("IsAlreadyCrawled Error", err)
 					continue

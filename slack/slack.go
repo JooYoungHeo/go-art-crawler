@@ -79,23 +79,23 @@ func (slackClient *SlackClient) sanitizeTitle(title string) string {
 	return title
 }
 
-func (slackClient *SlackClient) mark(parentCtx context.Context, dailyshowInfo models.DailyShowInfo) error {
+func (slackClient *SlackClient) mark(parentCtx context.Context, dailyShowInfo models.DailyShowInfo) error {
 	now := time.Now()
-	diff := dailyshowInfo.Date.Sub(now)
+	diff := dailyShowInfo.Date.Sub(now)
 	ttl := time.Hour * 24
 	if diff > 0 {
 		ttl += diff
 	}
 
-	showNumberList := make([]string, len(dailyshowInfo.Shows))
-	for i, detailShowInfo := range dailyshowInfo.Shows {
+	showNumberList := make([]string, len(dailyShowInfo.Shows))
+	for i, detailShowInfo := range dailyShowInfo.Shows {
 		showNumberList[i] = detailShowInfo.ShowNumber
 	}
 
 	ctx, cancel := context.WithTimeout(parentCtx, 10 * time.Second)
 	defer cancel()
 
-	err := slackClient.crawlTracker.MarkAsCrawled(ctx, showNumberList, ttl)
+	err := slackClient.crawlTracker.MarkAsCrawled(ctx, dailyShowInfo.Date, showNumberList, ttl)
 	if err != nil {
 		return err
 	}
