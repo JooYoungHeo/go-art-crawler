@@ -10,6 +10,7 @@ import (
 	"time"
 
 	crawltracker "go-art-crawler/crawltracker"
+	"go-art-crawler/util"
 
 	"github.com/slack-go/slack"
 )
@@ -91,7 +92,7 @@ func (slackClient *SlackClient) sanitizeTitle(title string) string {
 }
 
 func (slackClient *SlackClient) mark(parentCtx context.Context, dailyShowInfo models.DailyShowInfo) error {
-	now := time.Now()
+	now := util.NowKST()
 	diff := dailyShowInfo.Date.Sub(now)
 	ttl := time.Hour * 24
 	if diff > 0 {
@@ -115,10 +116,10 @@ func (slackClient *SlackClient) mark(parentCtx context.Context, dailyShowInfo mo
 }
 
 func (slackClient *SlackClient) SendJobMessage() (string, error) {
-	nowUtc := time.Now().UTC().Add(9 * time.Hour)
-	nowMonth := int(nowUtc.Month())
-	nowDay := nowUtc.Day()
-	nowHour := nowUtc.Hour()
+	nowKst := util.NowKST()
+	nowMonth := int(nowKst.Month())
+	nowDay := nowKst.Day()
+	nowHour := nowKst.Hour()
 	title := fmt.Sprintf("%d월 %d일 %d시 run Task", nowMonth, nowDay, nowHour)
 	_, ts, err := slackClient.client.PostMessage(slackClient.config.ChannelId, slack.MsgOptionText(title, false))
 	if err != nil {

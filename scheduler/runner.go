@@ -7,6 +7,7 @@ import (
 	crawlerlist "go-art-crawler/crawler/list"
 	crawltracker "go-art-crawler/crawltracker"
 	"go-art-crawler/models"
+	"go-art-crawler/util"
 	"log"
 	"sort"
 	"sync"
@@ -92,7 +93,7 @@ func (r *Runner) Run(slackChan chan<- models.DailyShowInfo) {
 }
 
 func (r *Runner) groupDatesByMonth() []models.MonthDates {
-  start := time.Now().AddDate(0, 0, 1)
+  start := util.NowKST().AddDate(0, 0, 1)
   monthMap := make(map[int]*models.MonthDates)
   for i := 0; i < r.durationInDays; i++ {
     date := start.AddDate(0, 0, i)

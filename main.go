@@ -65,4 +65,4 @@ func main() {
   redisClient.Close()
 }
 
-// TODO : 타임존 맞춰야함
+// TODO : 빌드 및 다른 장비에서 crontab 돌아가도록
