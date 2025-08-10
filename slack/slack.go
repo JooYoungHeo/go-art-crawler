@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"go-art-crawler/configs"
 	"go-art-crawler/models"
+	"log"
 	"strings"
 	"time"
 
@@ -31,6 +32,16 @@ func (slackClient *SlackClient) Consume(ch <-chan models.DailyShowInfo, threadTs
 		}
 
 		slackClient.sendDailyInfoToThread(show, threadTs)
+	}
+
+	_, _, err := slackClient.client.PostMessage(
+		slackClient.config.ChannelId,
+		slack.MsgOptionText(":dart: *Task Done!*", false),
+		slack.MsgOptionTS(threadTs),
+	)
+	if err != nil {
+		log.Println("failed to send slack message:", err)
+		return nil
 	}
 	
 	return nil
